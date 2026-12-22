@@ -87,21 +87,23 @@ cmake --build build --config Release -j
 
 
 # Развёртывание
+
 ```bash
 cp .env.example .env
 ```
-
-
-# Запуск ИИ-агента 
 
 ```bash
 source .venv/bin/activate
 ```
 
+```bash
+uv sync
+```
+
+# Запуск ИИ-агента 
 
 ```bash
-uv run python3 src/skill_hub_1/agent_v2.py
-
+uv run python3 src/llm/agent_v2.py
 ```
 
 
