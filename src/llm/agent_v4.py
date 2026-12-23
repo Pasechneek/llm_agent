@@ -208,7 +208,10 @@ def _print_section(title: str, content: str) -> None:
     print(f"{'='*60}")
 
 
-def run_agent(agent, user_text: str) -> str:
+def run_agent(agent, user_text: str, system_prompt: str = "") -> str:
+    # Формируем полный промт для вывода
+    full_prompt = system_prompt + "\n\n--- USER ---\n\n" + user_text if system_prompt else user_text
+
     try:
         result = agent.invoke(
             {"messages": [{"role": "user", "content": user_text}]},
@@ -221,8 +224,8 @@ def run_agent(agent, user_text: str) -> str:
             ) from e
         raise
 
-    # Вывод уходящего промпта
-    _print_section("ПРОМПТ К МОДЕЛИ", user_text)
+    # Вывод полного промпта (system + user)
+    _print_section("ПРОМПТ К МОДЕЛИ", full_prompt)
 
     # Вывод ответа модели
     final_answer = result["messages"][-1].content
@@ -231,16 +234,16 @@ def run_agent(agent, user_text: str) -> str:
     return final_answer
 
 
-def run_with_recovery(agent, user_text: str) -> str:
+def run_with_recovery(agent, user_text: str, system_prompt: str = "") -> str:
     """При переполнении: перезапуск сессии с переносом сводки и повтор запроса."""
     try:
-        return run_agent(agent, user_text)
+        return run_agent(agent, user_text, system_prompt)
     except ContextOverflowError:
         print("\nКонтекст переполнен — перезапускаю сессию, переношу сводку и повторяю запрос...")
         fresh_thread()
         digest = build_digest()
         try:
-            return run_agent(agent, f"{digest}\n\n{user_text}")
+            return run_agent(agent, f"{digest}\n\n{user_text}", system_prompt)
         except ContextOverflowError:
             raise ContextOverflowError(
                 "Контекст переполнен даже после перезапуска. Уменьшите объём задачи "
@@ -408,10 +411,11 @@ while True:
 
 memory_log["goal"] = goal
 
+system_prompt = make_system_prompt(goal)
 planner_agent = create_react_agent(llm, read_tools, checkpointer=checkpointer,
-                                   prompt=make_system_prompt(goal))
+                                   prompt=system_prompt)
 executor_agent = create_react_agent(llm, edit_tools, checkpointer=checkpointer,
-                                    prompt=make_system_prompt(goal))
+                                    prompt=system_prompt)
 
 print(f"\nЦель зафиксирована: {goal}")
 print("Enter сразу — план по цели. Замечания по одному, Enter — показать план. 'exit' — выход.")
@@ -436,7 +440,7 @@ while True:
         task = f"Главная цель: {memory_log['goal']}. Предложи решение."
     print("\n>>> Агент готовит решение (на CPU это может занять несколько минут)...")
     try:
-        plan = run_with_recovery(planner_agent, task)
+        plan = run_with_recovery(planner_agent, task, system_prompt)
     except ContextOverflowError as e:
         print(f"\n[Остановлено] {e}")
         continue
@@ -467,7 +471,7 @@ while True:
     executor_prompt = f"Примени план через edit_file/write_file:\n\n{plan}"
 
     try:
-        reply = run_with_recovery(executor_agent, executor_prompt)
+        reply = run_with_recovery(executor_agent, executor_prompt, system_prompt)
     except ContextOverflowError as e:
         print(f"\n[Остановлено] {e}")
         continue
@@ -487,10 +491,11 @@ while True:
             print("Нужно описать задачу.")
         memory_log = {"goal": goal, "remarks": [], "plans": [], "edits": []}
         fresh_thread()  # новая цель — и новый поток тоже
+        system_prompt = make_system_prompt(goal)
         planner_agent = create_react_agent(llm, read_tools, checkpointer=checkpointer,
-                                           prompt=make_system_prompt(goal))
+                                           prompt=system_prompt)
         executor_agent = create_react_agent(llm, edit_tools, checkpointer=checkpointer,
-                                            prompt=make_system_prompt(goal))
+                                            prompt=system_prompt)
         print(f"\nНовая цель зафиксирована: {goal}")
         continue
     if extra:

@@ -67,39 +67,69 @@ cmake --build build --config Release -j
 ```bash
 ./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen3-14B-Claude-4.5-Opus-Distill.q4_k_m.gguf --host 0.0.0.0 --port 8080 -ngl 10 -c 4096
 ```
-#### второй агент для суб-задач
+#### второй агент для подзадач
 ```bash
 ./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen3-14B-Claude-4.5-Opus-Distill.q4_k_m.gguf --host 0.0.0.0 --port 8081 -ngl 5 -c 2000 
 ```
-Итог: вместо ответа и конкретных действий, модель возвращает какой-то случайный текст не в контексте задачи. Возможно, модель не правильно понимает задачу. 
+Итог: желаемый результат не достигнут. 
 
 
 ### Вариант 6
 > Модель: mistral-nemo-2407-12b-thinking-claude-gemini-gpt5.2-uncensored-heretic-q4_k_m.gguf
->
 
 ```bash
 ./llama-server -m /home/danil/Programming/llm/llama.cpp/models/mistral-nemo-2407-12b-thinking-claude-gemini-gpt5.2-uncensored-heretic-q4_k_m.gguf --host 0.0.0.0 --port 8080 -ngl 15 -c 4096
 ```
-#### второй агент для суб-задач
+> Для подзадач
+
 ```bash
 ./llama-server -m /home/danil/Programming/llm/llama.cpp/models/mistral-nemo-2407-12b-thinking-claude-gemini-gpt5.2-uncensored-heretic-q4_k_m.gguf --host 0.0.0.0 --port 8081 -ngl 5 -c 2000 
 ```
 
+Итог: вместо ответа и конкретных действий, модель возвращает какой-то случайный текст не в контексте задачи. Возможно, модель не правильно понимает задачу.
+
+
+### Вариант 7
+
+> Модель: gpt-oss-20b-ru-abliterated-Q4_K_M.gguf
+
+```bash
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/gpt-oss-20b-ru-abliterated-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 2 -c 3000
+```
+
+> Для подзадач
+```bash
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/gpt-oss-20b-ru-abliterated-Q4_K_M.gguf --host 0.0.0.0 --port 8081 -ngl 1 -c 1000
+```
+Итог: Не хватает мощности.
+
+
+
+### Вариант 8
+> Модель: Almora1-14B.Q4_K_M.gguf
+
+#### Запуск сервера
+```bash
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Almora1-14B.Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 15 -c 4096 -b 128 -np 2
+```
+
+#### Вывод
+> Модель успешно меняет файлы, выполняет подзадачи (в рамках первого же сервера.Т.е. Запускать второй сервер не нужно).
+> Ключ -b 128 значительно ускорил работу. 
+> Модель эффективно расходует токены. На решение данной задачи потребовалось 923 токена. 
+
+
+
+
 #### Ключи
---gpu-layers 1    (видимо устаревший ключ, т.к. можно использовать ngl. 
---ngl 20 Параметр (устанавливается от 0 до 99 ) обозначает какую часть работы передать видеокарте. Сильно зависит от объёма памяти видеокарты. Если не ошибаюсь, 1 нединица эквивалентна 200 Мб памяти видеокарты. Однако, я вижу влияние и на объём потребляемой RAM. 
---grammar-file ru_en.gbnf    
---grammar 'root ::= char+ "\n" char ::= [а-яА-Яa-zA-Z0-9 ]+ "\n"'
---cpu-moe --moe-cache-mib 512
---lazy-mode on
---moe-cache-mib 2304 
---moe-cache-cpu-share 0.5 
--c 24576 
--b 128 
--ub 128 
--np 1 
---load-mode mmap
+- `--gpu-layers 1` / `--ngl 20` — сколько слоёв модели держать в VRAM (остальное на CPU).
+- `--grammar-file` / `--grammar` — жёсткое ограничение формата вывода (замедляет, не улучшает качество).
+- `--cpu-moe`, `--moe-cache-mib`, `--moe-cache-cpu-share` — настройки для MoE‑моделей (для обычной 14B не нужны).
+- `--lazy-mode on` — ленивая загрузка тензоров (полезно только для очень больших моделей).
+- `-c 24576` — лимит контекста в токенах.
+- `-b 128` / `-ub 128` — размер батча (скорость обработки промпта).
+- `-np 1` — один параллельный запрос.
+- `--load-mode mmap` — модель подгружается с диска по мере надобности (помогает, если не влезает в RAM).
 
 
 # Развёртывание
