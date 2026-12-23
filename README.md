@@ -110,7 +110,7 @@ cmake --build build --config Release -j
 
 #### Запуск сервера
 ```bash
-./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Almora1-14B.Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 15 -c 4096 -b 128 -np 2
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Almora1-14B.Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 20 -c 4500 -b 128 -np 2
 ```
 
 #### Вывод
@@ -155,7 +155,7 @@ uv run python3 src/llm/agent_v4.py
 
 # Проверить результат
 ```bash
-python3 src/skill_hub_1/currate.py
+python3 src/llm/demo.py
 ```
 
 
